@@ -50,10 +50,10 @@ jobs:
       # schedule, which it does to public repositories left untouched for 60 days.
       - name: Record newest episode
         run: |
-          if ! git diff --quiet -- data/latest.json; then
+          if ! git diff --quiet -- data/latest.json data/spotify-episodes.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/latest.json
+            git add data/latest.json data/spotify-episodes.json
             git commit -m "New episode published"
             git push
           fi

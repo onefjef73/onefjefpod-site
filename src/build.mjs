@@ -9,6 +9,7 @@ import { getTranscript } from './transcript.mjs';
 import { makeTemplates } from './templates.mjs';
 import { makeThumb } from './thumbs.mjs';
 import { fetchCaptivateSeo } from './captivate.mjs';
+import { episodeLinks } from './platforms.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -52,6 +53,11 @@ const extras = JSON.parse(await readFile(path.join(root, 'content/episodes.json'
 {
   const seo = await fetchCaptivateSeo(cfg.feedUrl);
   for (const [slug, v] of Object.entries(seo)) extras[slug] = { ...(extras[slug] || {}), ...v };
+}
+// Each episode's own page on Apple Podcasts, Spotify and Pocket Casts (skipped for the sample feed).
+if (!sample && !process.env.SKIP_PLATFORM_LINKS) {
+  const links = await episodeLinks(cfg, episodes, path.join(root, 'data/spotify-episodes.json'));
+  for (const [slug, v] of Object.entries(links)) extras[slug] = { ...(extras[slug] || {}), links: v };
 }
 const aboutSrc = await readFile(path.join(root, 'content/about.md'), 'utf8');
 const todos = aboutSrc.split('\n').filter((l) => l.trim().startsWith('TODO:'));

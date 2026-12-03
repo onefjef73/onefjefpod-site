@@ -32,6 +32,12 @@ const clock = (sec) => {
 };
 
 // Which brand logo goes with a link, worked out from its name or address.
+// On an episode page, a listen button opens that episode in the app when its link is known.
+const episodeUrl = (l, extra) => {
+  const k = iconKey(l), links = extra?.links || {};
+  if (k === 'youtube' && extra?.youtube) return `https://www.youtube.com/watch?v=${extra.youtube}`;
+  return links[k === 'applepodcasts' ? 'apple' : k] || l.url;
+};
 const iconKey = (l) => {
   const s = `${l.name} ${l.url}`.toLowerCase();
   if (s.includes('apple')) return 'applepodcasts';
@@ -446,7 +452,7 @@ ${supportBand()}`;
   </header>
   ${player(ep)}
   <div class="ep-actions">
-    ${listenButtons(cfg.listen.filter((l) => !/rss/i.test(l.name)), 'small')}
+    ${listenButtons(cfg.listen.filter((l) => !/rss/i.test(l.name)).map((l) => ({ ...l, url: episodeUrl(l, extra) })), 'small')}
     <button class="logo-btn share-btn" type="button" data-share-open aria-haspopup="dialog" aria-controls="share-dialog"><svg class="logo-i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Share or embed</span></button>
   </div>
   <dialog class="share-dialog" id="share-dialog" aria-labelledby="share-h">
