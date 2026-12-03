@@ -104,7 +104,7 @@ export function makeTemplates(cfg, base, show) {
 
   const searchIcon = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
-  function layout({ title, description, path, body, image, type = 'website', ld = [], noindex = false, pageClass = '', head = '', card = 'summary_large_image', current = '' }) {
+  function layout({ title, shareTitle, description, path, body, image, type = 'website', ld = [], noindex = false, pageClass = '', head = '', card = 'summary_large_image', current = '' }) {
     const canonical = abs(path);
     const img = image || abs('/img/og-default.jpg');
     const graph = { '@context': 'https://schema.org', '@graph': ld };
@@ -120,14 +120,14 @@ ${noindex || cfg.noindex ? '<meta name="robots" content="noindex">' : '<meta nam
 <link rel="canonical" href="${esc(canonical)}">
 ${path === '/' && cfg.bingVerification ? `<meta name="msvalidate.01" content="${esc(cfg.bingVerification)}">\n` : ''}<meta property="og:site_name" content="${esc(cfg.showName)}">
 <meta property="og:type" content="${type}">
-<meta property="og:title" content="${esc(title)}">
+<meta property="og:title" content="${esc(shareTitle || title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(img)}">
 <meta name="twitter:card" content="${card}">
 <meta property="og:locale" content="en_US">
 ${head}
-<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:title" content="${esc(shareTitle || title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(img)}">
 <link rel="alternate" type="application/rss+xml" title="${esc(cfg.showName)}" href="${esc(cfg.feedUrl)}">
@@ -496,9 +496,10 @@ ${supportBand()}`;
 ${supportBand()}`;
     const image = ep.image || show.image || abs('/img/og-default.jpg');
     return layout({
-      // An SEO title or description set in content/episodes.json replaces the default for
-      // search results and link previews; the page itself always shows the real title.
+      // An SEO title or description (from Captivate or content/episodes.json) replaces the default
+      // in search results. Link previews (og/twitter) always use the real episode title.
       title: extra?.seoTitle ? `${extra.seoTitle} | ${cfg.showName}` : (ep.number != null && ep.title.length + cfg.showName.length < 52) ? `${ep.title} (Ep. ${ep.number}) | ${cfg.showName}` : `${ep.title} | ${cfg.showName}`,
+      shareTitle: ep.title,
       description: extra?.seoDescription || ep.excerpt || `${ep.title}, an episode of ${cfg.showName}.`,
       path,
       body,
