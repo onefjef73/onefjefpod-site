@@ -1,0 +1,45 @@
+# Thursday new-episode watcher.
+# Episodes go out Thursdays at 4:20am Mexico City time (10:20 UTC). GitHub
+# often skips or delays scheduled runs, so several start times are listed;
+# whichever one GitHub actually starts keeps checking the Captivate feed every
+# 2 minutes and rebuilds the site the moment a new episode appears.
+# The every-15-minutes schedule in deploy.yml stays as a backup for other days.
+name: Watch for Thursday episode
+
+on:
+  schedule:
+    - cron: "13 5,6,7,8,9,10,11 * * 4"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: episode-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the new episode, then rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          have=$(node -p "require('./data/latest.json').episodes")
+          echo "Site has $have episodes"
+          # stop watching at 16:00 UTC (10am Mexico City)
+          stop=$(date -u -d "today 16:00" +%s)
+          while [ "$(date -u +%s)" -lt "$stop" ]; do
+            count=$(curl -s --max-time 30 "https://feeds.captivate.fm/onefjef/?t=$(date +%s)" | grep -o "<item" | wc -l)
+            if [ "$count" -gt "$have" ]; then
+              echo "Feed has $count episodes - rebuilding the site"
+              gh workflow run deploy.yml -R "$GITHUB_REPOSITORY"
+              exit 0
+            fi
+            sleep 120
+          done
+          echo "No new episode by 16:00 UTC"
